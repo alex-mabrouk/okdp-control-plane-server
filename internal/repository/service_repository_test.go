@@ -14,6 +14,16 @@ import (
 )
 
 func TestServiceRepositoryUpdateKeepsUnknownFields(t *testing.T) {
+	type update func(ServiceRepository, context.Context, string, *crd.Release) (*crd.Release, error)
+	for name, update := range map[string]update{
+		"Update":            ServiceRepository.Update,
+		"UpdateIfUnchanged": ServiceRepository.UpdateIfUnchanged,
+	} {
+		t.Run(name, func(t *testing.T) { testUpdateKeepsUnknownFields(t, update) })
+	}
+}
+
+func testUpdateKeepsUnknownFields(t *testing.T, update func(ServiceRepository, context.Context, string, *crd.Release) (*crd.Release, error)) {
 	existing := &unstructured.Unstructured{Object: map[string]any{
 		"apiVersion": crd.ReleaseAPIVersion,
 		"kind":       crd.ReleaseKind,
@@ -55,7 +65,7 @@ func TestServiceRepositoryUpdateKeepsUnknownFields(t *testing.T) {
 	}
 	release.Spec.Package.Tag = "1.1.0"
 	release.Spec.Parameters["replicas"] = int64(2)
-	if err := repo.Update(ctx, "p1", release); err != nil {
+	if _, err := update(repo, ctx, "p1", release); err != nil {
 		t.Fatalf("Update: %v", err)
 	}
 
